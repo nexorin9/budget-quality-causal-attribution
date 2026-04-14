@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=61.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "budget-quality-causal-attribution"
+version = "0.1.0"
+description = "预算-质量因果归因反事实系统 — 读取HIS业务数据、质控评分和财务预算数据，构建因果DAG，执行do-算子反事实推断"
+requires-python = ">=3.10"
+dependencies = [
+    "dowhy>=0.12",
+    "pandas>=2.0.0",
+    "numpy>=1.24.0",
+    "scipy>=1.10.0",
+    "networkx>=3.1",
+    "matplotlib>=3.7.0",
+    "pyyaml>=6.0",
+    "pytest>=7.3.0",
+    "fastapi>=0.100.0",
+    "uvicorn>=0.23.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=7.3.0",
+    "pytest-cov>=4.1.0",
+]
+
+[tool.setuptools.packages.find]
+where = ["."]

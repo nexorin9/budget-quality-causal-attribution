@@ -1,0 +1,341 @@
+# ============================================================
+# 因果DAG配置 — 预算-质量因果归因反事实系统
+# ============================================================
+# 节点类型说明:
+#   behavior:  科室行为/过程变量（treatment/diagnostic变量）
+#   quality:   质控结果变量（outcome）
+#   finance:   财务结果变量（outcome）
+#   resource:  资源配置变量（confounder/mediator）
+#   patient:   患者特征变量（confounder）
+#
+# 边的方向: from -> to 表示"from是因，to是果"
+# ============================================================
+
+# 节点定义
+nodes:
+  # ---- 科室行为变量（Treatment/行为干预变量）----
+  patient_count:
+    type: behavior
+    label: 住院患者数
+    description: 月度住院患者收治数量
+    source: his_monthly.patient_count
+
+  avg_stay_days:
+    type: behavior
+    label: 平均住院天数
+    description: 患者平均住院时长（天）
+    source: his_monthly.avg_stay_days
+
+  surgery_volume:
+    type: behavior
+    label: 手术量
+    description: 月度手术操作总次数
+    source: his_monthly.surgery_volume
+
+  antibiotic_ddd:
+    type: behavior
+    label: 抗菌药物使用强度
+    description: 抗菌药物使用频度（DDD）
+    source: quality_monthly.antibiotic_ddd
+
+  # ---- 质控结果变量（Quality Outcome）----
+  infection_rate:
+    type: quality
+    label: 院感发生率
+    description: 院内感染发生比率
+    source: quality_monthly.infection_rate
+
+  readmission_rate:
+    type: quality
+    label: 非计划再入院率
+    description: 30天非计划再入院比率
+    source: quality_monthly.readmission_rate
+
+  emr_quality_rate:
+    type: quality
+    label: 病历质控合格率
+    description: 病历质控评分合格率
+    source: quality_monthly.emr_quality_rate
+
+  # ---- 财务结果变量（Finance Outcome）----
+  avg_cost_per_case:
+    type: finance
+    label: 均次费用
+    description: 每位出院患者的平均费用
+    source: his_monthly.avg_cost_per_case
+
+  execution_rate:
+    type: finance
+    label: 预算执行率
+    description: 预算执行金额/预算分配额
+    source: finance_monthly.execution_rate
+
+  surplus_deficit:
+    type: finance
+    label: 科室结余/超支
+    description: 当月科室结余（正）或超支（负）金额
+    source: finance_monthly.surplus_deficit
+
+  # ---- 资源配置变量（Resource/Mediator）----
+  staff_cost:
+    type: resource
+    label: 人员成本
+    description: 月度人员经费支出
+    source: finance_monthly.staff_cost
+
+  material_cost:
+    type: resource
+    label: 材料成本
+    description: 月度耗材物资支出
+    source: finance_monthly.material_cost
+
+  # ---- 患者特征变量（Confounder）----
+  patient_severity:
+    type: patient
+    label: 患者病情复杂度
+    description: 综合病情复杂度指数（模拟生成，用于因果推断中的未测混杂控制）
+    source: simulated  # 由engine在运行时生成
+
+# ============================================================
+# 因果边定义
+# ============================================================
+# 命名规范: cause -> effect
+# 每条边可附带 weight_range（用于敏感性分析）和 description
+# ============================================================
+
+edges:
+  # ---------- 行为 -> 质控结果 ----------
+  # 抗菌药物使用强度 -> 院感发生率（合理使用可降低院感）
+  - from: antibiotic_ddd
+    to: infection_rate
+    description: 抗菌药物强度升高增加院感风险（抗菌药物滥用→耐药菌感染）
+    weight_range: [0.15, 0.40]
+
+  # 抗菌药物使用强度 -> 非计划再入院率
+  - from: antibiotic_ddd
+    to: readmission_rate
+    description: 抗菌药物使用不当增加再入院风险
+    weight_range: [0.08, 0.25]
+
+  # 手术量 -> 院感发生率（手术量越大，感染控制压力越大）
+  - from: surgery_volume
+    to: infection_rate
+    description: 手术量增加提升感染控制压力
+    weight_range: [0.10, 0.30]
+
+  # 手术量 -> 非计划再入院率（手术质量影响再入院）
+  - from: surgery_volume
+    to: readmission_rate
+    description: 手术质量影响患者预后和再入院
+    weight_range: [0.12, 0.35]
+
+  # 平均住院天数 -> 非计划再入院率（住院时间过长/过短均影响预后）
+  - from: avg_stay_days
+    to: readmission_rate
+    description: 住院天数异常（过长或过短）均提示再入院风险
+    weight_range: [0.05, 0.20]
+
+  # 住院患者数 -> 病历质控合格率（患者多时病历质量下降）
+  - from: patient_count
+    to: emr_quality_rate
+    description: 患者量大时病历书写质量可能下降
+    weight_range: [-0.30, -0.10]
+
+  # 平均住院天数 -> 病历质控合格率（住院天数影响病历完整度）
+  - from: avg_stay_days
+    to: emr_quality_rate
+    description: 住院天数过长增加病历记录复杂度
+    weight_range: [0.05, 0.15]
+
+  # 抗菌药物使用强度 -> 病历质控合格率（合理用药需记录）
+  - from: antibiotic_ddd
+    to: emr_quality_rate
+    description: 抗菌药物使用需完整记录，影响质控评分
+    weight_range: [0.05, 0.15]
+
+  # ---------- 行为 -> 财务结果 ----------
+  # 住院患者数 -> 均次费用（患者量与均次费用存在关联）
+  - from: patient_count
+    to: avg_cost_per_case
+    description: 患者收治结构影响均次费用水平
+    weight_range: [-0.20, 0.10]
+
+  # 平均住院天数 -> 均次费用（住院时间直接影响费用）
+  - from: avg_stay_days
+    to: avg_cost_per_case
+    description: 住院天数是均次费用的直接驱动因素
+    weight_range: [0.40, 0.70]
+
+  # 手术量 -> 均次费用（手术是重要费用构成）
+  - from: surgery_volume
+    to: avg_cost_per_case
+    description: 手术操作增加单次住院费用
+    weight_range: [0.15, 0.40]
+
+  # 抗菌药物使用强度 -> 均次费用（抗菌药物是费用组成之一）
+  - from: antibiotic_ddd
+    to: avg_cost_per_case
+    description: 高端抗菌药物使用增加均次费用
+    weight_range: [0.05, 0.20]
+
+  # 住院患者数 -> 预算执行率
+  - from: patient_count
+    to: execution_rate
+    description: 患者量影响预算消耗速度
+    weight_range: [0.10, 0.30]
+
+  # 均次费用 -> 预算执行率
+  - from: avg_cost_per_case
+    to: execution_rate
+    description: 均次费用上升加快预算执行
+    weight_range: [0.20, 0.50]
+
+  # 住院患者数 -> 科室结余/超支
+  - from: patient_count
+    to: surplus_deficit
+    description: 患者量影响收入与成本差
+    weight_range: [0.15, 0.35]
+
+  # 均次费用 -> 科室结余/超支
+  - from: avg_cost_per_case
+    to: surplus_deficit
+    description: 均次费用影响收支平衡
+    weight_range: [0.20, 0.45]
+
+  # ---------- 资源 -> 行为/结果 ----------
+  # 人员成本 -> 平均住院天数（人力充足可加速康复）
+  - from: staff_cost
+    to: avg_stay_days
+    description: 充足护理人手有助于缩短住院天数
+    weight_range: [-0.20, -0.05]
+
+  # 人员成本 -> 病历质控合格率
+  - from: staff_cost
+    to: emr_quality_rate
+    description: 人力充足保障病历及时书写与质控
+    weight_range: [0.10, 0.25]
+
+  # 材料成本 -> 院感发生率（耗材质量影响感染控制）
+  - from: material_cost
+    to: infection_rate
+    description: 高质量耗材降低院感发生
+    weight_range: [-0.25, -0.08]
+
+  # 材料成本 -> 均次费用（耗材成本直接计入费用）
+  - from: material_cost
+    to: avg_cost_per_case
+    description: 耗材成本是均次费用的重要组成部分
+    weight_range: [0.25, 0.50]
+
+  # ---------- 患者特征（混杂因子）----------
+  # 患者病情复杂度 -> 多个结果变量（未测混杂）
+  - from: patient_severity
+    to: avg_stay_days
+    description: 病情复杂患者住院时间更长
+    weight_range: [0.30, 0.60]
+
+  - from: patient_severity
+    to: surgery_volume
+    description: 病情复杂患者更可能需要手术
+    weight_range: [0.20, 0.45]
+
+  - from: patient_severity
+    to: infection_rate
+    description: 病情复杂患者免疫力低下，感染风险更高
+    weight_range: [0.15, 0.35]
+
+  - from: patient_severity
+    to: avg_cost_per_case
+    description: 病情复杂导致费用更高
+    weight_range: [0.35, 0.60]
+
+  - from: patient_severity
+    to: readmission_rate
+    description: 病情复杂患者再入院风险更高
+    weight_range: [0.20, 0.40]
+
+# ============================================================
+# 混杂因子配置（用于敏感性分析）
+# ============================================================
+confounders:
+  # 可观测混杂因子（在数据中有对应变量）
+  observed:
+    - staff_cost       # 人员成本（资源配置）
+    - material_cost   # 材料成本（资源配置）
+    - patient_count   # 患者数量（规模效应）
+
+  # 未测混杂因子（数据中无对应列，需在敏感性分析中考虑）
+  unobserved:
+    - patient_severity:
+        label: 患者病情复杂度
+        description: 患者基础疾病的严重程度，影响多条因果路径
+        sensitivity_range: [0.05, 0.50]  # 未测混杂因子效应强度范围
+
+# ============================================================
+# 因果推断分析预设
+# ============================================================
+analysis_presets:
+  # 预设1：均次费用归因分析
+  avg_cost_analysis:
+    outcome: avg_cost_per_case
+    treatments:
+      - avg_stay_days
+      - surgery_volume
+      - antibiotic_ddd
+      - patient_count
+    confounders:
+      - staff_cost
+      - material_cost
+      - patient_severity
+
+  # 预设2：院感率归因分析
+  infection_analysis:
+    outcome: infection_rate
+    treatments:
+      - antibiotic_ddd
+      - surgery_volume
+    confounders:
+      - staff_cost
+      - material_cost
+      - patient_severity
+
+  # 预设3：预算超支归因分析
+  budget_analysis:
+    outcome: surplus_deficit
+    treatments:
+      - patient_count
+      - avg_cost_per_case
+      - surgery_volume
+    confounders:
+      - staff_cost
+      - material_cost
+
+# ============================================================
+# DOT导出配置
+# ============================================================
+dot_config:
+  graph_attrs:
+    rankdir: TB          # top-to-bottom布局
+    splines: ortho       # 正交边（避免交叉）
+    nodesep: 0.6
+    ranksep: 0.8
+    fontname: "Microsoft YaHei"
+    fontsize: 11
+    label: "因果DAG — 科室行为×质量×财务归因模型"
+  node_attrs:
+    shape: box
+    style: rounded,filled
+    fillcolor: "#E8F4FD"
+    fontname: "Microsoft YaHei"
+    fontsize: 10
+  edge_attrs:
+    color: "#334455"
+    penwidth: 1.5
+    arrowsize: 0.8
+  # 按类型着色
+  type_colors:
+    behavior: "#D4E6F1"   # 淡蓝 - 行为变量
+    quality: "#D5E8D4"    # 淡绿 - 质控结果
+    finance: "#FFE6CC"    # 淡橙 - 财务结果
+    resource: "#F3D2A2"   # 橙黄 - 资源配置
+    patient: "#E1D5E7"    # 淡紫 - 患者特征

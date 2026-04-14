@@ -1,0 +1,30 @@
+{
+  "name": "budget-quality-causal-attribution-cli",
+  "version": "1.0.0",
+  "description": "预算-质量因果归因反事实系统 CLI（TypeScript）",
+  "main": "dist/index.js",
+  "bin": {
+    "bqca": "./dist/index.js"
+  },
+  "scripts": {
+    "build": "tsc",
+    "start": "ts-node src/index.ts",
+    "attribution": "ts-node src/index.ts attribution",
+    "counterfactual": "ts-node src/index.ts counterfactual",
+    "ewma": "ts-node src/index.ts ewma",
+    "dag": "ts-node src/index.ts dag",
+    "sensitivity": "ts-node src/index.ts sensitivity",
+    "view": "ts-node src/index.ts view"
+  },
+  "dependencies": {
+    "commander": "^11.1.0"
+  },
+  "devDependencies": {
+    "@types/node": "^20.11.0",
+    "ts-node": "^10.9.2",
+    "typescript": "^5.3.3"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

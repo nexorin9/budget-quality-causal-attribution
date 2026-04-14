@@ -1,0 +1,49 @@
+digraph causal_dag {
+    rankdir="TB";
+    splines="ortho";
+    nodesep="0.6";
+    ranksep="0.8";
+    fontname="Microsoft YaHei";
+    fontsize="11";
+    label="因果DAG — 科室行为×质量×财务归因模型";
+
+    "patient_count" [label="住院患者数" shape=box style=rounded,filled fillcolor="#D4E6F1" fontname="Microsoft YaHei" fontsize=10];
+    "avg_stay_days" [label="平均住院天数" shape=box style=rounded,filled fillcolor="#D4E6F1" fontname="Microsoft YaHei" fontsize=10];
+    "surgery_volume" [label="手术量" shape=box style=rounded,filled fillcolor="#D4E6F1" fontname="Microsoft YaHei" fontsize=10];
+    "antibiotic_ddd" [label="抗菌药物使用强度" shape=box style=rounded,filled fillcolor="#D4E6F1" fontname="Microsoft YaHei" fontsize=10];
+    "infection_rate" [label="院感发生率" shape=box style=rounded,filled fillcolor="#D5E8D4" fontname="Microsoft YaHei" fontsize=10];
+    "readmission_rate" [label="非计划再入院率" shape=box style=rounded,filled fillcolor="#D5E8D4" fontname="Microsoft YaHei" fontsize=10];
+    "emr_quality_rate" [label="病历质控合格率" shape=box style=rounded,filled fillcolor="#D5E8D4" fontname="Microsoft YaHei" fontsize=10];
+    "avg_cost_per_case" [label="均次费用" shape=box style=rounded,filled fillcolor="#FFE6CC" fontname="Microsoft YaHei" fontsize=10];
+    "execution_rate" [label="预算执行率" shape=box style=rounded,filled fillcolor="#FFE6CC" fontname="Microsoft YaHei" fontsize=10];
+    "surplus_deficit" [label="科室结余/超支" shape=box style=rounded,filled fillcolor="#FFE6CC" fontname="Microsoft YaHei" fontsize=10];
+    "staff_cost" [label="人员成本" shape=box style=rounded,filled fillcolor="#F3D2A2" fontname="Microsoft YaHei" fontsize=10];
+    "material_cost" [label="材料成本" shape=box style=rounded,filled fillcolor="#F3D2A2" fontname="Microsoft YaHei" fontsize=10];
+    "patient_severity" [label="患者病情复杂度" shape=box style=rounded,filled fillcolor="#E1D5E7" fontname="Microsoft YaHei" fontsize=10];
+
+    "patient_count" -> "emr_quality_rate" [label="患者量大时病历书写质量可能下降" color="#334455" penwidth=1.5 arrowsize=0.8];
+    "patient_count" -> "avg_cost_per_case" [label="患者收治结构影响均次费用水平" color="#334455" penwidth=1.5 arrowsize=0.8];
+    "patient_count" -> "execution_rate" [label="患者量影响预算消耗速度" color="#334455" penwidth=1.5 arrowsize=0.8];
+    "patient_count" -> "surplus_deficit" [label="患者量影响收入与成本差" color="#334455" penwidth=1.5 arrowsize=0.8];
+    "avg_stay_days" -> "readmission_rate" [label="住院天数异常（过长或过短）均提示再入院风险" color="#334455" penwidth=1.5 arrowsize=0.8];
+    "avg_stay_days" -> "emr_quality_rate" [label="住院天数过长增加病历记录复杂度" color="#334455" penwidth=1.5 arrowsize=0.8];
+    "avg_stay_days" -> "avg_cost_per_case" [label="住院天数是均次费用的直接驱动因素" color="#334455" penwidth=1.5 arrowsize=0.8];
+    "surgery_volume" -> "infection_rate" [label="手术量增加提升感染控制压力" color="#334455" penwidth=1.5 arrowsize=0.8];
+    "surgery_volume" -> "readmission_rate" [label="手术质量影响患者预后和再入院" color="#334455" penwidth=1.5 arrowsize=0.8];
+    "surgery_volume" -> "avg_cost_per_case" [label="手术操作增加单次住院费用" color="#334455" penwidth=1.5 arrowsize=0.8];
+    "antibiotic_ddd" -> "infection_rate" [label="抗菌药物强度升高增加院感风险（抗菌药物滥用→耐药菌感染）" color="#334455" penwidth=1.5 arrowsize=0.8];
+    "antibiotic_ddd" -> "readmission_rate" [label="抗菌药物使用不当增加再入院风险" color="#334455" penwidth=1.5 arrowsize=0.8];
+    "antibiotic_ddd" -> "emr_quality_rate" [label="抗菌药物使用需完整记录，影响质控评分" color="#334455" penwidth=1.5 arrowsize=0.8];
+    "antibiotic_ddd" -> "avg_cost_per_case" [label="高端抗菌药物使用增加均次费用" color="#334455" penwidth=1.5 arrowsize=0.8];
+    "avg_cost_per_case" -> "execution_rate" [label="均次费用上升加快预算执行" color="#334455" penwidth=1.5 arrowsize=0.8];
+    "avg_cost_per_case" -> "surplus_deficit" [label="均次费用影响收支平衡" color="#334455" penwidth=1.5 arrowsize=0.8];
+    "staff_cost" -> "avg_stay_days" [label="充足护理人手有助于缩短住院天数" color="#334455" penwidth=1.5 arrowsize=0.8];
+    "staff_cost" -> "emr_quality_rate" [label="人力充足保障病历及时书写与质控" color="#334455" penwidth=1.5 arrowsize=0.8];
+    "material_cost" -> "infection_rate" [label="高质量耗材降低院感发生" color="#334455" penwidth=1.5 arrowsize=0.8];
+    "material_cost" -> "avg_cost_per_case" [label="耗材成本是均次费用的重要组成部分" color="#334455" penwidth=1.5 arrowsize=0.8];
+    "patient_severity" -> "avg_stay_days" [label="病情复杂患者住院时间更长" color="#334455" penwidth=1.5 arrowsize=0.8];
+    "patient_severity" -> "surgery_volume" [label="病情复杂患者更可能需要手术" color="#334455" penwidth=1.5 arrowsize=0.8];
+    "patient_severity" -> "infection_rate" [label="病情复杂患者免疫力低下，感染风险更高" color="#334455" penwidth=1.5 arrowsize=0.8];
+    "patient_severity" -> "avg_cost_per_case" [label="病情复杂导致费用更高" color="#334455" penwidth=1.5 arrowsize=0.8];
+    "patient_severity" -> "readmission_rate" [label="病情复杂患者再入院风险更高" color="#334455" penwidth=1.5 arrowsize=0.8];
+}
